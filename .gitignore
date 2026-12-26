@@ -1,0 +1,50 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+dist/
+build/
+
+# Kotlin/Android
+.gradle/
+.idea/
+*.apk
+local.properties
+build/
+
+# Node
+node_modules/
+.next/
+dist/
+
+# Environment
+.env
+.env.local
+*.log
+.run/
+
+# Local development output and historical snapshots (kept on disk, not in Git)
+.pi/
+start_log.txt
+tuning-web/start_log.txt
+tuning-web/nohup.out
+tuning-web/*.backup*
+tuning-web/*.bak
+tuning-web/*.before_*
+tuning-web/*.checkpoint_*
+tuning-web/*.final_checkpoint_*
+tuning-web/*.voice_checkpoint_*
+savepoint-*/
+tuning-web-savepoint-*/
+tuning-web-before-*/
+tuning-web-backup/
+
+# Local service configuration may contain machine-specific values
+tailscale-serve-config.json
+
+# IDE
+*.swp
+*.swo
+.DS_Store

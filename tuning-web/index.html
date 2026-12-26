@@ -1,0 +1,868 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101b1b">
+  <title>Moto Comms · Ride console</title>
+  <style>
+    :root { color-scheme: dark; --bg:#101b1b; --panel:#182625; --line:#334743; --ink:#f2f4e9; --muted:#a9bcb4; --mint:#b9f6cf; --orange:#ffbc76; --red:#ff908b; }
+    * { box-sizing:border-box }
+    html,body { margin:0; min-height:100%; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--ink) }
+    body { overflow:hidden }
+    button,input,select { font:inherit }
+    button { cursor:pointer; touch-action:manipulation }
+    button:focus-visible,input:focus-visible,select:focus-visible { outline:2px solid var(--mint); outline-offset:3px }
+    .shell { width:min(1460px,100%); height:100dvh; min-height:560px; margin:auto; padding:clamp(12px,2vw,24px); display:grid; grid-template-rows:auto auto minmax(0,1fr) auto; gap:12px }
+    header,.topline,.row,.status-strip,.composer,.card-head,.controls,.location-row { display:flex; align-items:center; justify-content:space-between; gap:12px }
+    .brand { display:flex; align-items:center; gap:11px }
+    .logo { width:42px; height:42px; display:grid; place-items:center; border-radius:12px; background:var(--mint); color:#10211b; font-size:23px; font-weight:900; font-style:italic }
+    h1,h2,h3,p { margin:0 }
+    h1 { font-size:clamp(20px,2.1vw,30px); letter-spacing:-.05em; line-height:1 }
+    .eyebrow,.meta,.label { color:var(--muted); font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase }
+    .header-right { text-align:right; font-size:12px; color:var(--muted) }
+    .header-right strong { color:var(--ink); font-weight:600 }
+    .status-strip { flex-wrap:wrap; justify-content:flex-start; padding:10px 14px; background:#14211f; border:1px solid var(--line); border-radius:12px; gap:10px 24px; font-size:12px }
+    .status { display:inline-flex; align-items:center; gap:7px; color:var(--muted) }
+    .status strong { color:var(--ink); font-weight:600 }
+    #model-name { display:inline-block; max-width:210px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; vertical-align:bottom }
+    .dot { width:8px; height:8px; border-radius:50%; background:#6b7b72; flex:none }
+    .dot.good { background:var(--mint); box-shadow:0 0 9px #b9f6cf88 }
+    .dot.warn { background:var(--orange) }
+    .workspace { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(285px,.8fr); gap:12px; min-height:0 }
+    .card { background:var(--panel); border:1px solid var(--line); border-radius:17px; min-height:0; overflow:hidden }
+    .assistant { display:grid; grid-template-rows:auto auto minmax(0,1fr) auto auto; gap:0 }
+    .card-head { padding:19px 22px 12px }
+    .card-head h2 { font-size:22px; letter-spacing:-.04em }
+    .card-head .meta { margin-top:4px }
+    .pill { padding:7px 10px; border:1px solid #426356; border-radius:100px; color:var(--mint); font-size:11px; font-weight:700; white-space:nowrap }
+    .voice-zone { margin:0 22px 14px; padding:15px; border-radius:14px; background:linear-gradient(110deg,#25413a,#1a302d 65%,#182a27); display:flex; align-items:center; gap:15px }
+    .talk { width:68px; height:68px; flex:none; border:0; border-radius:50%; color:#14241d; background:var(--mint); box-shadow:0 0 0 7px #b9f6cf20; font-size:29px }
+    .talk.listening { background:var(--orange); box-shadow:0 0 0 8px #ffbc7635; animation:pulse 1.4s infinite }
+    @keyframes pulse { 50% { box-shadow:0 0 0 15px #ffbc760d } }
+    .voice-zone strong { display:block; font-size:18px }
+    .voice-zone small { display:block; color:#c5d9cd; line-height:1.35; margin-top:3px }
+    .conversation { overflow:auto; min-height:0; padding:2px 22px 14px; display:flex; flex-direction:column; gap:10px; scrollbar-color:#4b635a transparent }
+    .message { max-width:87%; padding:12px 14px; border-radius:13px; line-height:1.43; font-size:15px; white-space:pre-wrap; overflow-wrap:anywhere }
+    .message.assistant-msg { align-self:flex-start; background:#263831; border:1px solid #3d574c }
+    .message.rider { align-self:flex-end; background:#d5efd8; color:#14241b }
+    .message .who { display:block; margin-bottom:4px; font-size:10px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; opacity:.7 }
+    .message .source { display:block; margin-top:6px; color:var(--mint); font-size:11px }
+    .composer { margin:0 22px 14px; border:1px solid #597167; border-radius:12px; padding:5px; background:#10201d }
+    .composer input { width:100%; min-width:0; border:0; outline:0; background:transparent; color:var(--ink); padding:10px 9px; font-size:15px }
+    .composer input::placeholder { color:#9aafa5 }
+    .primary { background:var(--mint); color:#11231a; border:0; border-radius:9px; padding:10px 17px; font-weight:800; white-space:nowrap }
+    .primary:disabled { opacity:.55; cursor:wait }
+    .assistant-foot { padding:0 22px 17px; display:flex; justify-content:space-between; align-items:center; gap:10px; color:var(--muted); font-size:12px }
+    .switch { display:flex; align-items:center; gap:7px; cursor:pointer; white-space:nowrap }
+    .switch input { width:18px; height:18px; accent-color:var(--mint) }
+    .side { display:grid; grid-template-rows:auto minmax(0,1fr); gap:12px; min-height:0 }
+    .ride-card { padding:16px 18px }
+    .ride-card h2,.shortcuts h2 { font-size:18px; letter-spacing:-.025em }
+    .ride-card p { color:var(--muted); line-height:1.4; font-size:13px; margin-top:7px }
+    .ride-state { display:flex; align-items:center; gap:10px; border:1px solid #4b5142; background:#2a3029; border-radius:10px; padding:10px; margin-top:12px; color:var(--orange); font-weight:700; font-size:13px }
+    .ride-state span { font-size:18px }
+    .ride-card .minor { margin-top:11px; font-size:12px }
+    .room-join,.room-controls { display:flex; align-items:center; gap:6px; margin-top:9px }
+    .room-join input { min-width:0; width:100%; border:1px solid #597167; background:#10201d; color:var(--ink); border-radius:8px; padding:9px; text-transform:uppercase; letter-spacing:.09em }
+    .room-join button,.room-controls button { border:1px solid #597167; background:#263e33; color:var(--ink); border-radius:8px; padding:9px 11px; white-space:nowrap; font-weight:700; font-size:12px }
+    .room-join .join { background:var(--mint); color:#11231a; border-color:var(--mint) }
+    .room-controls { flex-wrap:wrap }
+    .room-controls #ptt { flex:1; background:var(--orange); color:#271b0c; border-color:var(--orange); touch-action:none; min-height:40px }
+    .room-controls #ptt:disabled { opacity:.5 }
+    .room-controls #ptt.transmitting { background:var(--red); border-color:var(--red) }
+    .room-note { color:var(--muted); font-size:11px; line-height:1.3; margin-top:8px }
+    [hidden] { display:none !important }
+    .route-dialog { width:min(520px,calc(100vw - 20px)); max-height:calc(100dvh - 20px); border:1px solid #587467; border-radius:18px; background:#182625; color:var(--ink); padding:22px; box-shadow:0 25px 80px #0009 }
+    .route-dialog::backdrop { background:#07110fbb; backdrop-filter:blur(4px) }
+    .route-dialog h2 { font-size:24px; letter-spacing:-.04em }
+    .route-dialog p { color:var(--muted); font-size:13px; line-height:1.4; margin:7px 0 18px }
+    .route-dialog label { display:block; color:var(--muted); font-size:11px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; margin:13px 0 6px }
+    .route-dialog input,.route-dialog select { width:100%; border:1px solid #597167; background:#10201d; color:var(--ink); border-radius:9px; padding:11px; font-size:15px }
+    .route-dialog .route-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px }
+    .route-dialog .route-actions button { flex:1; min-width:110px; border:1px solid #597167; background:#263e33; color:var(--ink); border-radius:9px; padding:11px; font-weight:700 }
+    .route-dialog .route-actions .primary { background:var(--mint); color:#11231a; border-color:var(--mint) }
+    .route-dialog .route-actions button:disabled { opacity:.45; cursor:not-allowed }
+    .route-dialog .route-close { border:0; background:none; color:var(--muted); font-size:22px; line-height:1; padding:3px }
+    #route-feedback { min-height:18px; color:var(--mint); font-size:12px; margin-top:10px }
+    .shortcuts { padding:14px 18px; display:flex; flex-direction:column; min-height:0 }
+    .shortcuts p { color:var(--muted); font-size:12px; margin:5px 0 8px }
+    .shortcut-list { overflow:auto; display:grid; grid-template-columns:1fr 1fr; align-content:start; gap:6px }
+    .shortcut { border:1px solid #456055; background:#22352e; color:var(--ink); border-radius:10px; text-align:left; padding:8px 10px; min-height:51px }
+    .shortcut:hover { border-color:var(--mint); background:#2b483a }
+    .shortcut strong { display:block; font-size:13px; margin-bottom:3px }
+    .shortcut small { color:var(--muted); font-size:11px; line-height:1.2 }
+    footer { color:#9aada3; font-size:11px; display:flex; align-items:center; justify-content:space-between; gap:10px }
+    .text-button { border:0; background:none; color:var(--mint); padding:0; font-size:12px; text-decoration:underline }
+    .mobile-command-link,.mobile-commands-toggle { display:none }
+    @media (max-width:760px) {
+      body { overflow:auto }
+      .shell { height:auto; min-height:100dvh; padding:10px; gap:8px; grid-template-rows:auto auto auto auto }
+      .header-right { display:none }
+      .status-strip { gap:6px 13px; font-size:11px; padding:8px 10px }
+      .workspace { grid-template-columns:1fr; grid-template-rows:auto auto; gap:8px; min-height:0 }
+      .assistant { height:clamp(500px,72dvh,680px) }
+      .side { display:grid; grid-template-columns:1fr; grid-template-rows:auto auto; gap:8px }
+      .ride-card { display:block; padding:10px 13px }
+      .ride-card p,.ride-card .minor { display:none }
+      .ride-card h2 { font-size:13px }
+      .ride-state { margin:5px 0 0; padding:5px 8px; font-size:11px }
+      .room-join,.room-controls { margin-top:6px }
+      .room-join input,.room-join button,.room-controls button { padding:6px 8px }
+      .room-note { margin-top:4px; font-size:10px }
+      .shortcuts { padding:12px }
+      .shortcuts h2 { font-size:15px }
+      .shortcuts p { display:none }
+      .shortcuts:not(.expanded) .shortcut-list { display:none }
+      .shortcut-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); overflow:visible; gap:7px; margin-top:10px }
+      .shortcut { min-width:0; min-height:48px; padding:8px 10px; text-align:left }
+      .shortcut strong { margin:0; font-size:13px; line-height:1.2 }
+      .shortcut small { display:none }
+      .mobile-command-link,.mobile-commands-toggle { display:inline-block }
+      .card-head { padding:12px 14px 8px }
+      .card-head h2 { font-size:18px }
+      .assistant .pill { display:none }
+      .voice-zone { margin:0 14px 8px; padding:9px 11px }
+      .talk { width:51px; height:51px; font-size:22px }
+      .voice-zone strong { font-size:14px }
+      .voice-zone small { font-size:11px }
+      .conversation { padding:0 14px 8px }
+      .message { font-size:13px; padding:9px 11px }
+      .composer { margin:0 14px 8px }
+      .assistant-foot { padding:0 14px 10px; font-size:11px }
+      footer { font-size:10px }
+    }
+    @media (max-height:680px) and (min-width:761px) {
+      .shell { padding:10px; gap:8px }
+      .card-head { padding-top:12px }
+      .voice-zone { padding:9px; margin-bottom:8px }
+      .talk { width:51px; height:51px; font-size:22px }
+    }
+  </style>
+</head>
+<body>
+<main class="shell">
+  <header>
+    <div class="brand"><div class="logo" aria-hidden="true">M</div><div><h1>Moto Comms</h1><div class="eyebrow">Ride console · prototype</div></div></div>
+    <div class="header-right">Built for the ride ahead<br><strong>Assistant + group voice</strong></div>
+  </header>
+  <div class="status-strip" aria-label="Service status">
+    <span class="status"><i id="app-dot" class="dot good"></i>Console <strong id="app-status">Ready</strong></span>
+    <span class="status"><i id="ai-dot" class="dot"></i>Assistant <strong id="ai-status">Checking</strong></span>
+    <span class="status"><i id="voice-dot" class="dot"></i>Voice <strong id="voice-status">Checking</strong></span>
+    <span class="status"><i id="group-dot" class="dot warn"></i>Rider comms <strong id="group-status">Ready to join</strong></span>
+    <span class="status">Model <strong id="model-name">—</strong></span>
+  </div>
+  <div class="workspace">
+    <section id="assistant" class="card assistant" aria-label="Ride assistant">
+      <div class="card-head"><div><h2>Your ride assistant</h2><div class="meta">Ask out loud or type</div></div><div class="controls"><button id="clear-history" class="text-button" type="button">Clear</button><button id="show-commands" class="text-button mobile-command-link" type="button" aria-controls="common-requests" aria-expanded="false">Commands ↓</button><span class="pill">COPILOT</span></div></div>
+      <div class="voice-zone">
+        <button id="talk" class="talk" type="button" aria-label="Tap to speak">🎙</button>
+        <div><strong id="talk-title">Tap to speak</strong><small id="talk-help">Voice input uses your browser's speech recognition. Keep the screen open while testing.</small></div>
+      </div>
+      <div id="conversation" class="conversation" role="log" aria-live="polite">
+        <div class="message assistant-msg"><span class="who">Moto</span>Ready when you are. Ask a question or try a common command. I’ll tell you when an action needs a connected phone service.</div>
+      </div>
+      <form id="ask-form" class="composer">
+        <input id="question" name="question" autocomplete="off" maxlength="1000" aria-label="Ask Moto" placeholder="Ask Moto anything about your ride…">
+        <button id="send" class="primary" type="submit">Send ↗</button>
+      </form>
+      <div class="assistant-foot">
+        <label class="switch"><input id="speak-replies" type="checkbox" checked> Speak replies</label>
+        <button id="location-toggle" class="text-button" type="button">Share location: off</button>
+        <span id="response-time">No request yet</span>
+      </div>
+    </section>
+    <aside class="side">
+      <section class="card ride-card">
+        <div><h2>Group voice</h2><p>Talk with riders using phone audio and earbuds.</p></div>
+        <div id="room-state" class="ride-state"><span aria-hidden="true">◌</span> Not connected</div>
+        <div id="room-join" class="room-join">
+          <input id="room-code" aria-label="Room code" placeholder="Room code" minlength="4" maxlength="8" autocomplete="off">
+          <button id="new-room" type="button">New</button>
+          <button id="join-room" class="join" type="button">Join</button>
+        </div>
+        <div id="room-controls" class="room-controls" hidden>
+          <button id="mic-mode" type="button">Mode: Push to talk</button>
+          <button id="ptt" type="button">Hold to talk</button>
+          <button id="leave-room" type="button">Leave</button>
+        </div>
+        <div id="room-note" class="room-note">Enter the same code on two phones. Start on one Wi-Fi network.</div>
+        <button id="enable-audio" class="text-button" type="button" hidden>Tap to hear rider audio</button>
+        <audio id="peer-audio" autoplay playsinline></audio>
+      </section>
+      <section id="common-requests" class="card shortcuts">
+        <div class="row"><h2>Common requests</h2><button id="toggle-commands" class="text-button mobile-commands-toggle" type="button" aria-controls="shortcut-list" aria-expanded="false">Show commands</button></div><p>Tap to ask. Commands needing phone or map access will explain what’s missing.</p>
+        <div id="shortcut-list" class="shortcut-list">
+          <button id="fuel-shortcut" class="shortcut" type="button"><strong>⛽ Fuel stop</strong><small>Find nearby stations</small></button>
+          <button id="weather-shortcut" class="shortcut" type="button"><strong>☁ Weather</strong><small>Current location</small></button>
+          <button id="where-shortcut" class="shortcut" type="button"><strong>⌖ Where am I?</strong><small>Check browser location</small></button>
+          <button class="shortcut" data-prompt="How long will it take me to reach my destination? Tell me what is needed for an ETA." type="button"><strong>◷ Arrival time</strong><small>Ask for an ETA</small></button>
+          <button class="shortcut" data-prompt="What should I check before starting this ride?" type="button"><strong>✓ Ride check</strong><small>Quick pre-ride checklist</small></button>
+          <button id="nav-shortcut" class="shortcut" type="button"><strong>↗ Navigation</strong><small>Open route canvas</small></button>
+          <button class="shortcut" data-prompt="Call home and tell them I am on my way." type="button"><strong>☎ Call home</strong><small>Hands-free calling</small></button>
+          <button class="shortcut" data-prompt="Send my group a message that I am stopping for fuel." type="button"><strong>↗ Message group</strong><small>Rider coordination</small></button>
+          <button class="shortcut" data-prompt="Play my riding playlist." type="button"><strong>♫ Play music</strong><small>Audio control</small></button>
+          <button class="shortcut" data-prompt="How should I adjust my riding in strong crosswinds?" type="button"><strong>≋ Riding tip</strong><small>Ask the copilot</small></button>
+          <button class="shortcut" data-prompt="What can you help me with right now?" type="button"><strong>✦ What can you do?</strong><small>Available abilities</small></button>
+        </div>
+      </section>
+    </aside>
+  </div>
+  <footer><span>Use voice while stationary for testing. Local prototype; no live navigation or phone controls yet.</span><span id="connection-note">Checking services…</span></footer>
+</main>
+<dialog id="route-dialog" class="route-dialog" aria-labelledby="route-title">
+  <div class="row"><div><div class="eyebrow">Ride canvas · Route</div><h2 id="route-title">Set a destination</h2></div><button id="close-route" class="route-close" type="button" aria-label="Close route canvas">×</button></div>
+  <p id="route-description">Prepare a Google Maps link here. The rider opening it chooses their route in Maps; check it before moving.</p>
+  <label id="route-field-label" for="destination">Destination</label>
+  <input id="destination" placeholder="Place, address, or coordinates" maxlength="180" autocomplete="off">
+  <label id="origin-mode-label" for="origin-mode">Starting point for Maps</label>
+  <select id="origin-mode">
+    <option value="maps">Let Google Maps choose</option>
+    <option value="manual">Enter a starting place</option>
+    <option value="browser" disabled>Use browser coordinates (check first)</option>
+  </select>
+  <input id="manual-origin" placeholder="Woodbury, MN or a street address" maxlength="180" autocomplete="off" aria-label="Starting place" hidden>
+  <div class="row" style="margin-top:10px"><span id="origin-status" class="room-note">Browser location not checked.</span><button id="refresh-origin" class="text-button" type="button">Check browser location</button></div>
+  <label for="route-link">Shareable Maps link</label>
+  <input id="route-link" readonly aria-label="Google Maps directions link" placeholder="Enter a destination above">
+  <div class="route-actions">
+    <button id="group-route" class="primary" type="button" disabled>Send to group</button>
+    <button id="open-maps" type="button" disabled>Open Maps ↗</button>
+    <button id="share-route" type="button" disabled>Share outside group</button>
+    <button id="copy-route" type="button" disabled>Copy link</button>
+  </div>
+  <div id="route-feedback" role="status" aria-live="polite"></div>
+</dialog>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const conversation = $('conversation');
+  const form = $('ask-form');
+  const question = $('question');
+  const audio = new Audio();
+  let audioUrl = null;
+  let busy = false;
+  let recognition = null;
+  let listening = false;
+  let sharedLocation = null;
+  let canvasMode = 'route';
+  let browserPosition = null;
+  let history = [];
+  try {
+    const saved = JSON.parse(localStorage.getItem('moto-conversation') || '[]');
+    if (Array.isArray(saved)) history = saved.filter(item => ['rider','moto','route'].includes(item.role) && typeof item.text === 'string').slice(-24);
+  } catch {}
+
+  function addMessage(role, value, save = true, source = null) {
+    const item = document.createElement('div');
+    item.className = 'message ' + (role === 'rider' ? 'rider' : 'assistant-msg');
+    const label = document.createElement('span');
+    label.className = 'who';
+    label.textContent = role === 'rider' ? 'You' : 'Moto';
+    item.append(label, document.createTextNode(value));
+    if (source === 'open-meteo') {
+      const attribution = document.createElement('a');
+      attribution.className = 'source';
+      attribution.href = 'https://open-meteo.com/';
+      attribution.target = '_blank';
+      attribution.rel = 'noopener noreferrer';
+      attribution.textContent = 'Weather data: Open-Meteo.com';
+      item.append(attribution);
+    }
+    conversation.append(item);
+    conversation.scrollTop = conversation.scrollHeight;
+    while (conversation.children.length > 24) conversation.firstElementChild.remove();
+    if (save) {
+      history.push({role, text:value, source});
+      history = history.slice(-24);
+      try { localStorage.setItem('moto-conversation', JSON.stringify(history)); } catch {}
+    }
+  }
+  function addRouteMessage(destination, own = false, save = true) {
+    const item = document.createElement('div');
+    item.className = 'message assistant-msg';
+    const label = document.createElement('span');
+    label.className = 'who';
+    label.textContent = own ? 'You · shared route' : 'Ride group';
+    const action = document.createElement('button');
+    action.className = 'text-button';
+    action.type = 'button';
+    action.textContent = 'View route ↗';
+    action.addEventListener('click', () => openRoute(destination));
+    item.append(label, document.createTextNode((own ? 'Sent' : 'Rider shared') + ' a destination: ' + destination + '. '), action);
+    conversation.append(item);
+    conversation.scrollTop = conversation.scrollHeight;
+    while (conversation.children.length > 24) conversation.firstElementChild.remove();
+    if (save) {
+      history.push({role:'route', text:destination, own});
+      history = history.slice(-24);
+      try { localStorage.setItem('moto-conversation', JSON.stringify(history)); } catch {}
+    }
+  }
+  function addLocationLink(coordinates) {
+    const item = document.createElement('div');
+    item.className = 'message assistant-msg';
+    const label = document.createElement('span');
+    label.className = 'who';
+    label.textContent = 'Location';
+    const link = document.createElement('a');
+    link.className = 'text-button';
+    link.href = mapsSearchUrl(coordinates);
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = 'Open this point in Maps ↗';
+    item.append(label, link);
+    conversation.append(item);
+    conversation.scrollTop = conversation.scrollHeight;
+    while (conversation.children.length > 24) conversation.firstElementChild.remove();
+  }
+  if (history.length) {
+    conversation.textContent = '';
+    history.forEach(item => item.role === 'route' ? addRouteMessage(item.text, !!item.own, false) : addMessage(item.role, item.text, false, item.source));
+  }
+  $('clear-history').addEventListener('click', () => {
+    history = [];
+    try { localStorage.removeItem('moto-conversation'); } catch {}
+    conversation.textContent = '';
+    addMessage('moto', 'History cleared. What would you like to ask?', false);
+  });
+  function mapsUrl(destination, origin = null) {
+    const url = new URL('https://www.google.com/maps/dir/');
+    url.searchParams.set('api','1');
+    if (origin) url.searchParams.set('origin',origin);
+    url.searchParams.set('destination',destination);
+    url.searchParams.set('dir_action','navigate');
+    return url.toString();
+  }
+  function mapsSearchUrl(query) {
+    const url = new URL('https://www.google.com/maps/search/');
+    url.searchParams.set('api','1');
+    url.searchParams.set('query',query);
+    return url.toString();
+  }
+  function selectedOrigin() {
+    const mode = $('origin-mode').value;
+    if (mode === 'manual') return $('manual-origin').value.trim();
+    if (mode === 'browser' && browserPosition) return formatCoordinates(browserPosition);
+    return null;
+  }
+  function formatCoordinates(position) {
+    return position.coords.latitude.toFixed(5) + ', ' + position.coords.longitude.toFixed(5);
+  }
+  function positionSummary(position) {
+    const accuracy = Number.isFinite(position.coords.accuracy) ? ' (reported accuracy about ±' + Math.round(position.coords.accuracy) + ' m)' : '';
+    return 'This browser reports ' + formatCoordinates(position) + accuracy + '. I cannot verify the city or street from these coordinates. If this looks wrong, enter your starting place in the route canvas.';
+  }
+  function resetOriginChoice() {
+    browserPosition = null;
+    $('origin-mode').value = 'maps';
+    $('origin-mode').querySelector('[value="browser"]').disabled = true;
+    $('manual-origin').value = '';
+    $('manual-origin').hidden = true;
+    $('origin-status').textContent = 'Browser location not checked. Desktop estimates can be wrong.';
+  }
+  function updateRoute() {
+    const destination = $('destination').value.trim();
+    const valid = destination.length > 1;
+    const origin = selectedOrigin();
+    const startNeeded = $('origin-mode').value === 'manual' && !origin;
+    const searchQuery = origin && canvasMode === 'search' ? destination + ' near ' + origin : destination;
+    $('route-link').value = valid && !startNeeded ? (canvasMode === 'search' ? mapsSearchUrl(searchQuery) : mapsUrl(destination, origin)) : '';
+    for (const id of ['open-maps','share-route','copy-route']) $(id).disabled = !valid || startNeeded;
+    syncGroupRouteButton();
+    $('route-feedback').textContent = '';
+  }
+  function syncGroupRouteButton() {
+    const ready = roomRiders > 1 && roomSocket?.readyState === WebSocket.OPEN;
+    $('group-route').hidden = canvasMode === 'search';
+    $('group-route').disabled = canvasMode !== 'route' || !ready || $('destination').value.trim().length < 2;
+    $('group-route').title = canvasMode === 'search' ? 'Choose a specific station in Maps before sharing a destination' : ready ? 'Send to riders in this room' : 'Join a room with another rider first';
+  }
+  function openRoute(destination = '') {
+    canvasMode = 'route';
+    resetOriginChoice();
+    $('route-title').textContent = 'Set a destination';
+    $('route-description').textContent = 'Prepare a Google Maps link here. The rider opening it chooses their route in Maps; check it before moving.';
+    $('route-field-label').textContent = 'Destination';
+    $('origin-mode-label').textContent = 'Starting point for Maps';
+    $('open-maps').textContent = 'Open Maps ↗';
+    $('destination').value = destination;
+    updateRoute();
+    if (!$('route-dialog').open) $('route-dialog').showModal();
+    if (!destination) $('destination').focus();
+  }
+  function openFuelSearch() {
+    canvasMode = 'search';
+    resetOriginChoice();
+    $('route-title').textContent = 'Find fuel nearby';
+    $('route-description').textContent = 'Search for stations in Google Maps. If a desktop shows the wrong area, enter a city or address below.';
+    $('route-field-label').textContent = 'Maps search';
+    $('origin-mode-label').textContent = 'Search area';
+    $('open-maps').textContent = 'Search stations ↗';
+    $('destination').value = 'gas stations';
+    updateRoute();
+    if (!$('route-dialog').open) $('route-dialog').showModal();
+    refreshRouteOrigin(true);
+  }
+  async function refreshRouteOrigin(announce = false) {
+    $('origin-status').textContent = 'Checking this browser’s location…';
+    if (announce) addMessage('rider', 'Find fuel stops near me. Where does this browser think I am?');
+    try {
+      const position = await currentPosition();
+      browserPosition = position;
+      $('origin-mode').querySelector('[value="browser"]').disabled = false;
+      const summary = positionSummary(position);
+      const accuracy = Number.isFinite(position.coords.accuracy) ? ' (±' + Math.round(position.coords.accuracy) + ' m)' : '';
+      $('origin-status').textContent = 'Browser estimate: ' + formatCoordinates(position) + accuracy + '. Use only if correct.';
+      if (announce) {
+        const reply = summary + ' I have prepared a fuel search in Google Maps.';
+        addMessage('moto', reply);
+        addLocationLink(formatCoordinates(position));
+        speak(reply);
+      }
+    } catch {
+      $('origin-status').textContent = 'Browser location unavailable. Enter a starting place or let Maps choose.';
+      if (announce) {
+        const reply = 'I could not get this browser’s location. Enter a starting place, such as Woodbury, MN, or let Google Maps choose.';
+        addMessage('moto', reply);
+        speak(reply);
+      }
+    }
+    updateRoute();
+  }
+  $('destination').addEventListener('input', updateRoute);
+  $('manual-origin').addEventListener('input', updateRoute);
+  $('origin-mode').addEventListener('change', () => {
+    $('manual-origin').hidden = $('origin-mode').value !== 'manual';
+    updateRoute();
+    if (!$('manual-origin').hidden) $('manual-origin').focus();
+  });
+  $('refresh-origin').addEventListener('click', () => refreshRouteOrigin(false));
+  $('close-route').addEventListener('click', () => $('route-dialog').close());
+  $('group-route').addEventListener('click', () => {
+    if (!roomSignal({type:'route',destination:$('destination').value.trim()})) {
+      $('route-feedback').textContent = 'Join a room with another rider first.';
+    } else {
+      $('route-feedback').textContent = 'Sending to connected riders…';
+    }
+  });
+  $('open-maps').addEventListener('click', () => window.open($('route-link').value, '_blank', 'noopener,noreferrer'));
+  $('share-route').addEventListener('click', async () => {
+    const url = $('route-link').value;
+    if (!url) return;
+    if (!navigator.share) {
+      $('route-feedback').textContent = 'Sharing is unavailable here. Copy the link instead.';
+      return;
+    }
+    try {
+      await navigator.share({title:canvasMode === 'search' ? 'Fuel stop search' : 'Moto Comms route',
+        text:(canvasMode === 'search' ? 'Fuel search: ' : 'Ride destination: ') + $('destination').value.trim(),url});
+      $('route-feedback').textContent = 'Shared through your chosen app.';
+    } catch (error) {
+      if (error.name !== 'AbortError') $('route-feedback').textContent = 'Could not open sharing. Copy the link instead.';
+    }
+  });
+  $('copy-route').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText($('route-link').value);
+      $('route-feedback').textContent = 'Link copied. Paste it into a message.';
+    } catch {
+      $('route-link').focus();
+      $('route-link').select();
+      $('route-feedback').textContent = 'Select and copy the link above.';
+    }
+  });
+  function setIndicator(dot, label, good, value) {
+    $(dot).className = 'dot ' + (good ? 'good' : 'warn');
+    $(label).textContent = value;
+  }
+  async function refreshStatus() {
+    try {
+      const response = await fetch('/api/status', {cache:'no-store'});
+      if (!response.ok) throw new Error('Status unavailable');
+      const status = await response.json();
+      setIndicator('ai-dot','ai-status',status.ollama && status.model_ready,status.model_ready ? 'Ready' : status.ollama ? 'Model missing' : 'Offline');
+      setIndicator('voice-dot','voice-status',status.piper,status.piper ? 'Piper ready' : 'Unavailable');
+      $('model-name').textContent = status.model;
+      $('model-name').title = status.model;
+      $('connection-note').textContent = status.ollama ? 'Local AI service detected' : 'Start Ollama to ask questions';
+    } catch {
+      setIndicator('ai-dot','ai-status',false,'Offline');
+      setIndicator('voice-dot','voice-status',false,'Unknown');
+      $('connection-note').textContent = 'Server connection lost';
+    }
+  }
+  async function speak(text) {
+    if (!$('speak-replies').checked || !text) return;
+    try {
+      const response = await fetch('/tts', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({text})});
+      if (!response.ok) throw new Error('Piper returned ' + response.status);
+      if (audioUrl) URL.revokeObjectURL(audioUrl);
+      audioUrl = URL.createObjectURL(await response.blob());
+      audio.src = audioUrl;
+      await audio.play();
+    } catch {
+      $('connection-note').textContent = 'Speech playback unavailable; reply is shown as text';
+    }
+  }
+  function currentPosition() {
+    return new Promise((resolve, reject) => {
+      if (!navigator.geolocation) { reject(new Error('Location is unavailable in this browser.')); return; }
+      navigator.geolocation.getCurrentPosition(resolve, reject,
+        {enableHighAccuracy:true, timeout:12000, maximumAge:10000});
+    });
+  }
+  async function askWeather(prompt) {
+    if (busy) return;
+    busy = true;
+    $('send').disabled = true;
+    $('talk-title').textContent = 'Checking weather…';
+    addMessage('rider', prompt);
+    question.value = '';
+    try {
+      let position;
+      try {
+        position = await currentPosition();
+      } catch {
+        throw new Error('Allow location access for this page to check weather where you are.');
+      }
+      const units = navigator.language?.toLowerCase().startsWith('en-us') ? 'imperial' : 'metric';
+      const response = await fetch('/api/weather', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({latitude:position.coords.latitude, longitude:position.coords.longitude, units})
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || 'Live weather is unavailable right now.');
+      const weatherText = data.text + ' Browser location used: ' + formatCoordinates(position) + '. Check this location if you are on a desktop.';
+      addMessage('moto', weatherText, true, 'open-meteo');
+      speak(weatherText);
+    } catch (error) {
+      addMessage('moto', error.message || 'Live weather is unavailable right now.');
+    } finally {
+      busy = false;
+      $('send').disabled = false;
+      $('talk-title').textContent = 'Tap to speak';
+    }
+  }
+  async function answerWhereAmI(prompt) {
+    if (busy) return;
+    busy = true;
+    $('send').disabled = true;
+    $('talk-title').textContent = 'Locating…';
+    addMessage('rider', prompt);
+    question.value = '';
+    let answer;
+    try {
+      const position = await currentPosition();
+      const coordinates = formatCoordinates(position);
+      answer = positionSummary(position);
+      addMessage('moto', answer);
+      addLocationLink(coordinates);
+    } catch {
+      answer = sharedLocation
+        ? 'This browser last shared coordinates ' + sharedLocation + '. I could not refresh the location, so the starting point needs checking.'
+        : 'I do not have your location. Allow location access for this page, or tap Share location.';
+      addMessage('moto', answer);
+    } finally {
+      busy = false;
+      $('send').disabled = false;
+      $('talk-title').textContent = 'Tap to speak';
+    }
+    speak(answer);
+  }
+  async function ask(text) {
+    const prompt = text.trim();
+    if (!prompt || busy) return;
+    const weatherQuestion = /\b(weather|temperature|conditions)\b/i.test(prompt);
+    const namedWeather = /\b(?:weather|forecast|temperature)\b.*\b(?:in|at)\s+(?!my\b|our\b|this\b|here\b)[a-z]/i.test(prompt);
+    if (weatherQuestion && !namedWeather) {
+      askWeather(prompt);
+      return;
+    }
+    const nav = prompt.match(/^(?:hey\s+moto[,!]?\s*)?(?:navigate(?: me)?|directions|take me)\s+(?:to\s+)?(.+?)[.!?]?$/i);
+    if (nav) {
+      addMessage('rider', prompt);
+      const reply = 'I prepared a Google Maps link. Check the destination and route before riding.';
+      addMessage('moto', reply);
+      speak(reply);
+      question.value = '';
+      openRoute(nav[1].trim());
+      return;
+    }
+    if (/\b(where am i|where are we|do you know where i am|what is my (current )?location)\b/i.test(prompt)) {
+      answerWhereAmI(prompt);
+      return;
+    }
+    if (/\b(nearest|nearby|closest)\b.*\b(gas|fuel|petrol)\b|\b(find|locate|where is|where are)\b.*\b(gas|fuel|petrol)\b|\b(get gas|fuel stop)\b/i.test(prompt)) {
+      const reply = 'I prepared a Google Maps search for fuel stops. Maps will show what is near your device; check the results while stopped.';
+      addMessage('rider', prompt);
+      addMessage('moto', reply);
+      speak(reply);
+      question.value = '';
+      openFuelSearch();
+      return;
+    }
+    busy = true;
+    $('send').disabled = true;
+    $('talk-title').textContent = 'Thinking…';
+    const context = history.slice(-4);
+    addMessage('rider', prompt);
+    question.value = '';
+    try {
+      const response = await fetch('/api/ask', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({text:prompt,location:sharedLocation,history:context})});
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.detail || 'Assistant request failed');
+      addMessage('moto', data.text);
+      $('response-time').textContent = (data.elapsed_ms / 1000).toFixed(1) + 's response';
+      speak(data.text);
+    } catch (error) {
+      addMessage('moto', 'I could not reach the assistant. ' + error.message);
+    } finally {
+      busy = false;
+      $('send').disabled = false;
+      $('talk-title').textContent = 'Tap to speak';
+    }
+  }
+  form.addEventListener('submit', event => { event.preventDefault(); ask(question.value); });
+  const mobileLayout = window.matchMedia('(max-width:760px)');
+  function setCommandsExpanded(expanded) {
+    $('common-requests').classList.toggle('expanded', expanded);
+    $('show-commands').setAttribute('aria-expanded', String(expanded));
+    $('toggle-commands').setAttribute('aria-expanded', String(expanded));
+    $('toggle-commands').textContent = expanded ? 'Hide commands' : 'Show commands';
+  }
+  $('show-commands').addEventListener('click', () => {
+    setCommandsExpanded(true);
+    $('common-requests').scrollIntoView({behavior:'smooth', block:'start'});
+  });
+  $('toggle-commands').addEventListener('click', () => setCommandsExpanded(!$('common-requests').classList.contains('expanded')));
+  document.querySelectorAll('.shortcut').forEach(button => button.addEventListener('click', () => {
+    if (button.id === 'nav-shortcut') openRoute();
+    else if (button.id === 'fuel-shortcut') openFuelSearch();
+    else if (button.id === 'weather-shortcut') askWeather('What is the current weather at my location?');
+    else if (button.id === 'where-shortcut') answerWhereAmI('Where am I?');
+    else ask(button.dataset.prompt);
+    if (mobileLayout.matches) {
+      setCommandsExpanded(false);
+      $('conversation').scrollTop = $('conversation').scrollHeight;
+      $('assistant').scrollIntoView({behavior:'smooth', block:'start'});
+    }
+  }));
+  $('speak-replies').addEventListener('change', () => { if (!$('speak-replies').checked) audio.pause(); });
+  $('location-toggle').addEventListener('click', () => {
+    if (sharedLocation) { sharedLocation = null; $('location-toggle').textContent = 'Share location: off'; return; }
+    currentPosition().then(position => {
+      sharedLocation = position.coords.latitude.toFixed(4) + ', ' + position.coords.longitude.toFixed(4);
+      $('location-toggle').textContent = 'Share location: on';
+    }).catch(() => addMessage('moto','Location permission was not granted or this browser cannot provide it.'));
+  });
+  $('talk').addEventListener('click', () => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      addMessage('moto','Voice input is unavailable in this browser. Try Chrome on Android, or type your request.');
+      return;
+    }
+    if (listening) { recognition.stop(); return; }
+    recognition = new SpeechRecognition();
+    recognition.lang = navigator.language || 'en-US';
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    recognition.onstart = () => { listening = true; $('talk').classList.add('listening'); $('talk-title').textContent = 'Listening…'; };
+    recognition.onend = () => { listening = false; $('talk').classList.remove('listening'); if (!busy) $('talk-title').textContent = 'Tap to speak'; };
+    recognition.onerror = event => addMessage('moto','Microphone input stopped: ' + event.error + '. You can type a request below.');
+    recognition.onresult = event => { const spoken = event.results[0][0].transcript; ask(spoken); };
+    try { recognition.start(); } catch (error) { addMessage('moto','Could not start the microphone: ' + error.message); }
+  });
+
+  let roomSocket = null;
+  let roomRiders = 0;
+  let localStream = null;
+  let peer = null;
+  let pendingCandidates = [];
+  let roomConnected = false;
+  let micMode = 'ptt';
+  let pttHeld = false;
+  function roomSignal(message) {
+    if (roomSocket?.readyState !== WebSocket.OPEN) return false;
+    roomSocket.send(JSON.stringify(message));
+    return true;
+  }
+  function roomState(message, connected = false) {
+    $('room-state').lastChild.textContent = ' ' + message;
+    $('group-status').textContent = connected ? 'Connected' : message;
+    $('group-dot').className = 'dot ' + (connected ? 'good' : 'warn');
+    roomConnected = connected;
+    syncMic();
+  }
+  function syncMic() {
+    const track = localStream?.getAudioTracks()[0];
+    if (track) track.enabled = roomConnected && (micMode === 'open' || pttHeld);
+    $('ptt').disabled = !roomConnected || micMode !== 'ptt';
+    $('ptt').classList.toggle('transmitting', !!track?.enabled);
+    $('ptt').textContent = pttHeld && roomConnected ? 'Transmitting…' : 'Hold to talk';
+    $('mic-mode').textContent = micMode === 'open' ? 'Mode: Open mic' : 'Mode: Push to talk';
+  }
+  function resetPeer() {
+    if (peer) { peer.onconnectionstatechange = null; peer.close(); peer = null; }
+    pendingCandidates = [];
+    $('peer-audio').srcObject = null;
+    $('enable-audio').hidden = true;
+    roomConnected = false;
+    pttHeld = false;
+    syncMic();
+  }
+  function leaveRoom(closeSocket = true) {
+    const socket = roomSocket;
+    roomSocket = null;
+    roomRiders = 0;
+    if (closeSocket && socket) socket.close();
+    resetPeer();
+    if (localStream) localStream.getTracks().forEach(track => track.stop());
+    localStream = null;
+    $('room-join').hidden = false;
+    $('room-controls').hidden = true;
+    $('join-room').disabled = false;
+    roomState('Not connected');
+    syncGroupRouteButton();
+    $('room-note').textContent = 'Enter the same code on two phones. Start on one Wi-Fi network.';
+  }
+  function createPeer() {
+    if (peer) return peer;
+    peer = new RTCPeerConnection({iceServers:[]});
+    localStream.getTracks().forEach(track => peer.addTrack(track, localStream));
+    peer.onicecandidate = event => {
+      if (event.candidate) roomSignal({type:'candidate', candidate:event.candidate.toJSON()});
+    };
+    peer.ontrack = event => {
+      $('peer-audio').srcObject = event.streams[0];
+      $('peer-audio').play().catch(() => { $('enable-audio').hidden = false; });
+    };
+    peer.onconnectionstatechange = () => {
+      if (peer?.connectionState === 'connected') {
+        roomState('Rider connected', true);
+        $('room-note').textContent = micMode === 'open' ? 'Open mic is live.' : 'Hold the talk button to transmit.';
+      } else if (peer && ['failed','disconnected'].includes(peer.connectionState)) {
+        roomState('Connection lost');
+        $('room-note').textContent = 'Try leaving and joining the room again.';
+      }
+    };
+    return peer;
+  }
+  async function joinRoom(code) {
+    code = code.trim().toUpperCase();
+    if (!/^[A-Z0-9]{4,8}$/.test(code)) {
+      $('room-note').textContent = 'Use a 4–8 character room code with letters or numbers.';
+      return;
+    }
+    if (!window.RTCPeerConnection || !navigator.mediaDevices?.getUserMedia) {
+      $('room-note').textContent = 'This browser does not support microphone WebRTC on this page.';
+      return;
+    }
+    $('room-code').value = code;
+    $('join-room').disabled = true;
+    roomState('Requesting microphone');
+    let roomError = '';
+    try {
+      localStream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+      localStream.getAudioTracks()[0].enabled = false;
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const socket = new WebSocket(protocol + '//' + window.location.host + '/ws/room/' + code);
+      roomSocket = socket;
+      socket.onmessage = async event => {
+        let message;
+        try { message = JSON.parse(event.data); } catch { return; }
+        try {
+          if (message.type === 'joined') {
+            roomRiders = message.riders;
+            $('room-join').hidden = true;
+            $('room-controls').hidden = false;
+            roomState(message.riders === 2 ? 'Connecting rider' : 'Waiting for rider');
+            $('room-note').textContent = 'Room ' + code + ' · Share this code with one other rider.';
+            syncGroupRouteButton();
+          } else if (message.type === 'peer_joined') {
+            roomRiders = 2;
+            syncGroupRouteButton();
+            const connection = createPeer();
+            await connection.setLocalDescription(await connection.createOffer());
+            roomSignal({type:'offer', sdp:connection.localDescription});
+          } else if (message.type === 'offer') {
+            const connection = createPeer();
+            await connection.setRemoteDescription(message.sdp);
+            for (const candidate of pendingCandidates.splice(0)) await connection.addIceCandidate(candidate);
+            await connection.setLocalDescription(await connection.createAnswer());
+            roomSignal({type:'answer', sdp:connection.localDescription});
+          } else if (message.type === 'answer' && peer) {
+            await peer.setRemoteDescription(message.sdp);
+            for (const candidate of pendingCandidates.splice(0)) await peer.addIceCandidate(candidate);
+          } else if (message.type === 'candidate') {
+            if (peer?.remoteDescription) await peer.addIceCandidate(message.candidate);
+            else pendingCandidates.push(message.candidate);
+          } else if (message.type === 'peer_left') {
+            roomRiders = 1;
+            syncGroupRouteButton();
+            resetPeer();
+            roomState('Waiting for rider');
+            $('room-note').textContent = 'The other rider left room ' + code + '.';
+          } else if (message.type === 'route') {
+            addRouteMessage(message.destination);
+            speak('A rider shared a destination: ' + message.destination);
+          } else if (message.type === 'route_sent') {
+            if (message.recipients > 0) {
+              addRouteMessage(message.destination, true);
+              $('route-feedback').textContent = 'Sent to ' + message.recipients + ' connected rider' + (message.recipients === 1 ? '.' : 's.');
+            } else {
+              $('route-feedback').textContent = 'No other rider is connected to this room.';
+            }
+          } else if (message.type === 'error') {
+            roomError = message.message;
+            $('room-note').textContent = roomError;
+          }
+        } catch (error) {
+          $('room-note').textContent = 'Audio connection failed: ' + error.message;
+          roomState('Connection failed');
+        }
+      };
+      socket.onclose = () => {
+        if (roomSocket === socket) {
+          leaveRoom(false);
+          $('room-note').textContent = roomError || 'Room disconnected. Join again to retry.';
+        }
+      };
+      socket.onerror = () => { $('room-note').textContent = 'Room connection failed. Check the server address.'; };
+    } catch (error) {
+      leaveRoom();
+      $('room-note').textContent = 'Microphone unavailable: ' + error.message;
+    }
+  }
+  $('join-room').addEventListener('click', () => joinRoom($('room-code').value));
+  $('new-room').addEventListener('click', () => {
+    const bytes = new Uint8Array(6);
+    crypto.getRandomValues(bytes);
+    joinRoom(Array.from(bytes, byte => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[byte % 32]).join(''));
+  });
+  $('leave-room').addEventListener('click', () => leaveRoom());
+  $('mic-mode').addEventListener('click', () => {
+    micMode = micMode === 'ptt' ? 'open' : 'ptt';
+    pttHeld = false;
+    syncMic();
+    $('room-note').textContent = micMode === 'open' ? 'Open mic is live while connected.' : 'Hold the talk button to transmit.';
+  });
+  const ptt = $('ptt');
+  ptt.addEventListener('pointerdown', event => {
+    if (ptt.disabled) return;
+    ptt.setPointerCapture(event.pointerId);
+    pttHeld = true;
+    syncMic();
+  });
+  ['pointerup','pointercancel','lostpointercapture'].forEach(type => ptt.addEventListener(type, () => { pttHeld = false; syncMic(); }));
+  ptt.addEventListener('keydown', event => { if (event.code === 'Space' && !ptt.disabled) { event.preventDefault(); pttHeld = true; syncMic(); } });
+  ptt.addEventListener('keyup', event => { if (event.code === 'Space') { pttHeld = false; syncMic(); } });
+  $('enable-audio').addEventListener('click', () => $('peer-audio').play().then(() => { $('enable-audio').hidden = true; }));
+  window.addEventListener('beforeunload', () => { if (roomSocket) roomSocket.close(); });
+  refreshStatus();
+  setInterval(refreshStatus, 15000);
+})();
+</script>
+</body>
+</html>
